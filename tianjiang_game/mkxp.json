@@ -1,0 +1,38 @@
+{
+  "rgssVersion": 1,
+  "windowTitle": "天降风云录",
+  "fullscreen": true,
+  "fixedAspectRatio": true,
+  "smoothScaling": false,
+  "integerScalingActive": false,
+  "integerScalingLastMile": false,
+  "hdUpscale": false,
+  "hdSharpFinal": true,
+  "hdSharpen": 0.3,
+  "vsync": true,
+  "defScreenW": 640,
+  "defScreenH": 480,
+  "preloadScript": [
+    "mkxp_compat.rb"
+  ],
+  "fontSub": [
+    "黑体>Noto Sans CJK SC",
+    "宋体>Noto Sans CJK SC",
+    "微软雅黑>Noto Sans CJK SC",
+    "SimHei>Noto Sans CJK SC",
+    "simhei>Noto Sans CJK SC",
+    "Arial>Noto Sans CJK SC",
+    "arial>Noto Sans CJK SC",
+    "Arial Black>Noto Sans CJK SC",
+    "arial black>Noto Sans CJK SC",
+    "Tahoma>Noto Sans CJK SC",
+    "tahoma>Noto Sans CJK SC",
+    "Verdana>Noto Sans CJK SC",
+    "verdana>Noto Sans CJK SC",
+    "Times New Roman>Noto Sans CJK SC",
+    "times new roman>Noto Sans CJK SC"
+  ],
+  "SESourceCount": 16,
+  "hdScale": 2,
+  "hdFontScale": 2
+}

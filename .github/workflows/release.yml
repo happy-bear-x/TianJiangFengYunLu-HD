@@ -1,0 +1,137 @@
+name: Build and Release HD APK
+
+# 高清重制版独立仓库：一次发版只构建高清重制版一个 APK。
+#   package: com.tianjiang.fengyun.hd（可与原版 com.tianjiang.fengyun 并存）
+#   file:    TianJiangFengYun-<版本>-optimized.apk（沿用旧下载文件名）
+
+on:
+  push:
+    tags:
+      - 'v*'
+  # 手动触发：先把 main 分支 app/build.gradle 里的 versionCode / versionName
+  # 改成目标版本，再到 Actions 页面点 Run workflow；versionName 不一致会失败。
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（不含 v，如 1.6.5），须与 main 分支的 versionName 一致'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        run: |
+          RAW="${{ github.event.inputs.version }}"
+          if [ -z "$RAW" ]; then
+            RAW="${GITHUB_REF_NAME}"
+          fi
+          case "$RAW" in
+            v*) TAG="$RAW" ;;
+            *)  TAG="v$RAW" ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "版本：$TAG"
+
+      - name: Verify version matches build.gradle
+        run: |
+          GRADLE_VER=$(sed -n 's/.*versionName[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle | head -1)
+          WANT="${{ steps.ver.outputs.version }}"
+          if [ "$GRADLE_VER" != "$WANT" ]; then
+            echo "::error::app/build.gradle 的 versionName=$GRADLE_VER，与要发布的 $WANT 不一致"
+            exit 1
+          fi
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK packages
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "SDK_ROOT=$SDK_ROOT"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Generate game data package
+        run: python3 tools/build_game_zip.py
+
+      - name: Build APK
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "sdk.dir=$SDK_ROOT" > local.properties
+          chmod +x gradlew
+          ./gradlew clean assembleDebug --no-daemon
+
+      - name: Collect artifact
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          NAME="TianJiangFengYun-${VERSION}-optimized.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$NAME"
+          echo "artifact=$NAME" >> "$GITHUB_ENV"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-hd
+          path: ${{ env.artifact }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (for notes)
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        run: |
+          RAW="${{ github.event.inputs.version }}"
+          if [ -z "$RAW" ]; then
+            RAW="${GITHUB_REF_NAME}"
+          fi
+          case "$RAW" in
+            v*) TAG="$RAW" ;;
+            *)  TAG="v$RAW" ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          ls -lh dist
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.apk --clobber
+            gh release delete-asset "$TAG" app-debug.apk --yes || true
+          else
+            gh release create "$TAG" dist/*.apk \
+              --title "天降风云录 高清重制版 $TAG" \
+              --notes-file docs/RELEASE_NOTES.md
+          fi
+          echo "已发布高清重制版：$TAG"
