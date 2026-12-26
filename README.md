@@ -16,7 +16,7 @@
 这个仓库把它搬到了 Android 上：原版只能坐在 Windows 前玩，现在手机装个 APK 就能重温，
 并且**按现代手游的习惯重做了操作与画面**——不是简单套个模拟器，而是从引擎渲染层和输入层动手。
 
-当前构建：**1.6.4（versionCode 54）**，支持 Android 6.0（API 23）及以上，ARM64（`arm64-v8a`）。
+当前构建：**1.6.5（versionCode 55）**，支持 Android 6.0（API 23）及以上，ARM64（`arm64-v8a`）。
 
 ### 这一版做了什么
 
@@ -91,7 +91,7 @@ TianJiangFengYunLu-HD/
 │   ├── src/main/assets/    core.zip（热更新包）
 │   └── build.gradle
 ├── tianjiang_game/         游戏本体数据（Data/Graphics/Audio/Fonts）
-├── app/src/main/jniLibs/   ARM64 / ARMv7 原生库
+├── app/src/main/jniLibs/   ARM64 原生库
 ├── tools/                  构建、安装与数据脚本
 ├── docs/screenshots/       README 截图
 ├── gradle/                 Gradle Wrapper
@@ -113,11 +113,10 @@ tianjiang_game/
 └── mkxp_compat.rb
 ```
 
-ARM64 / ARMv7 原生库已放在：
+ARM64 原生库已放在：
 
 ```text
 app/src/main/jniLibs/arm64-v8a/
-app/src/main/jniLibs/armeabi-v7a/
 ```
 
 `app/src/main/assets/game.zip` 由 `tianjiang_game/` 通过脚本生成，不提交到 Git。
@@ -168,7 +167,7 @@ app/src/main/jniLibs/armeabi-v7a/
 > 174 MB，`clean` 之后是 100 MB，功能完全一样——纯属浪费。
 > Release 工作流用的就是 `clean assembleDebug`，所以线上包一直是干净的。
 
-> 仅支持 ARM64 / ARMv7（`arm64-v8a`、`armeabi-v7a`）。
+> 仅支持 ARM64（`arm64-v8a`）。
 
 ### 生成 game.zip / core.zip
 
@@ -190,7 +189,7 @@ python3 tools/build_game_zip.py
 > `files/game/.ready` 里存的指纹比对：
 >
 > - 指纹一致 → 素材没变 → 直接进游戏（只刷 `core.zip` 的 28 个文件，约 20ms）
-> - 指纹不一致 → 素材变了 → 自动重新解包 1552 个文件（存档先备份再还原）
+> - 指纹不一致 → 素材变了 → 自动重新解包 1553 个文件（存档先备份再还原）
 >
 > 以前这里是个手写常量 `.ready_v30`，改素材必须人工跟着改版本号。
 > 以前靠手写常量，改了素材忘改版本号就会导致新素材打进 APK 了、玩家设备上还是旧的。
